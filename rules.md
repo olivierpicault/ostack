@@ -8,6 +8,10 @@
   neighboring code does it and copy the pattern (style, technical choices,
   structure). E.g. existing clients use native async `httpx.AsyncClient` → a
   new client does too.
+- **No duplication.** Before adding a rule, a constant, a list or a helper,
+  search for an existing one and reuse it. Never write the same logic or the
+  same data in two places (e.g. backend and app): compute it once and let the
+  other side read the result.
 - **Exception: comments.** Never match the comment density of nearby code,
   even if you wrote it. The "Comments in code" section always wins.
 
