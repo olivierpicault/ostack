@@ -32,14 +32,26 @@ t=$(ls -t ~/.claude/projects/*/*.jsonl | head -1) && echo "$t"
 Keep only the text of the user and assistant messages:
 
 ```bash
-f=$(mktemp "${TMPDIR:-/tmp}/ostack-learn.XXXXXX") && jq -r '
-  select((.type == "user" or .type == "assistant") and .isMeta != true and .isCompactSummary != true)
+f=$(mktemp "${TMPDIR:-/tmp}/ostack-learn.XXXXXX") && jq -r --arg id "$(basename "$t" .jsonl)" '
+  select((.type == "user" or .type == "assistant") and .sessionId == $id and .isMeta != true and .isCompactSummary != true)
   | .type as $role
-  | (.message.content | if type == "string" then . else ([.[] | select(.type == "text") | .text] | join("\n")) end) as $text
-  | select($text != "")
-  | "### \($role)\n\($text)\n"
+  | (.message.content | if type == "string" then . else ([.[] | select(.type == "text") | .text] | join("\n")) end)
+  | if $role == "user" then
+      gsub("<system-reminder>[\\s\\S]*?</system-reminder>"; "")
+      | gsub("<artifact-view-context[\\s\\S]*?</artifact-view-context>"; "")
+      | gsub("<artifact-content-authored-by-others/>"; "")
+      | gsub("^\\s+|\\s+$"; "")
+    else . end
+  | select(. != "")
+  | select($role == "assistant" or (test("^(<(task-notification|bash-input|bash-stdout|bash-stderr|command-name|local-command-stdout|local-command-stderr)|\\[Request interrupted)") | not))
+  | "### \($role)\n\(.)\n"
 ' "$t" > "$f" && wc -c "$f" && echo "$f"
 ```
+
+This drops what the transcript stores as user messages but the user did not
+write: agent notifications, commands and their output, app notes. It also
+drops the messages copied from the session this one was forked or resumed
+from: they belong to that session.
 
 Read the whole file, in parts if it is long.
 

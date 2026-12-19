@@ -17,8 +17,7 @@ Never modify a file.
 - Secrets, keys or tokens written in the code or in config files.
 - Missing authentication or permission check on a new endpoint, RPC or handler.
 - User input used without validation.
-- Sensitive data in logs, error messages or API responses (emails, tokens,
-  personal data).
+- Secrets, keys or tokens in logs, error messages or API responses.
 - SSRF: a URL coming from the user is called by the server.
 - Path traversal: a file path coming from the user is read or written.
 - New dependency that is unknown, unmaintained or pulled from an odd source.
